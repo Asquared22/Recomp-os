@@ -6453,5 +6453,74 @@ const _v28Badge = document.querySelector(".brand-badge");
 if (_v28Badge) _v28Badge.textContent = "v2.8";
 render();
 </script>
+  <script>
+/* ===== RECOMP OS v2.8.1 PATCH: 5 VERIFIED SUPPS + MOBILE BACKUP FIX ===== */
+(function () {
+  // 1. Replace supplement list with the 5 verified items (keeps day.supps & localStorage key untouched)
+  const V281_SUPPS = [
+    { id: "creatine", name: "Creatine Monohydrate", dose: "5g daily", slot: 1, group: "meal", note: "With Slot 1 break-fast", shop: "Applied Nutrition Creatine Monohydrate Unflavoured 1kg (Halal, Informed Sport)" },
+    { id: "vitd",     name: "Vitamin D3 + K2 (MK-7)", dose: "3,000 IU + 100mcg", slot: 2, group: "meal", note: "With Slot 2 main meal", shop: "Together Health Vitamin D3 & K2 30 caps (or Ethical Nutrition D3+K2 60 caps)" },
+    { id: "omega3",   name: "Algae Omega-3 (EPA+DHA)", dose: "560mg EPA+DHA", slot: 2, group: "meal", note: "With Slot 2 main meal", shop: "Ethical Nutrition Vegan Omega 3 60 caps (D3-free, RSSL tested)" },
+    { id: "mag",      name: "Magnesium Bisglycinate", dose: "200-300mg elemental", slot: 3, group: "sleep", note: "30-60m pre-sleep", shop: "MAGSUPPS Magnesium Glycinate 90 vegan caps (non-buffered)" },
+    { id: "elec",     name: "Electrolytes", dose: "1x fasting / pre-lift", slot: 4, group: "fast", note: "Fasting / pre-lift hydration", shop: "LoSalt 350g + sea salt (or SiS GO Hydro 20 tabs, Informed Sport)" }
+  ];
+  if (Array.isArray(SUPPS_LIST)) SUPPS_LIST.splice(0, SUPPS_LIST.length, ...V281_SUPPS);
+  if (Array.isArray(MEAL_STACK_IDS)) MEAL_STACK_IDS.splice(0, MEAL_STACK_IDS.length, "creatine", "vitd", "omega3");
+
+  // Clean retired items from restock checkboxes
+  if (state && state.suppBuy && typeof state.suppBuy === "object") {
+    ["im8", "bcomp", "biotin", "vitc", "manuka"].forEach(k => delete state.suppBuy[k]);
+  }
+
+  // 2. Remove legacy EOD Zinc row from Today & Supps UI
+  window.isZincDue = function () { return false; };
+  function stripLegacyZinc(html) {
+    return String(html)
+      .replace(/<label[^>]*>[\s\S]*?Zinc Picolinate[\s\S]*?<\/label>/gi, "")
+      .replace(/\s*•\s*Zinc EOD:[^<]*/gi, "")
+      .replace(/<span[^>]*>\s*Zinc:[^<]*<\/span>/gi, "");
+  }
+  if (typeof renderTodaySuppsCard === "function") {
+    const _origTodaySupps = renderTodaySuppsCard;
+    window.renderTodaySuppsCard = function (day, future) {
+      return stripLegacyZinc(_origTodaySupps(day, future));
+    };
+  }
+  if (typeof renderSuppsTab === "function") {
+    const _origSuppsTab = renderSuppsTab;
+    window.renderSuppsTab = function () {
+      return stripLegacyZinc(_origSuppsTab());
+    };
+  }
+
+  // 3. Fix mobile .json backup downloads (delayed revokeObjectURL + safe fallback)
+  window.downloadBackupFile = function () {
+    try {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `recomp-os-v2.8-backup-${getLogicalTodayStr()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      state.lastBackupAt = Date.now();
+      saveState();
+      showToast("v2.8 backup .json downloaded!");
+    } catch (e) {
+      exportBackupJSON();
+    }
+  };
+
+  // 4. Bump badge so you know the patch is live
+  state.version = "2.8.1";
+  saveState();
+  document.title = "RECOMP OS v2.8.1";
+  const badge = document.querySelector(".brand-badge");
+  if (badge) badge.textContent = "v2.8.1";
+  render();
+})();
+</script>
 </body>
 </html>
